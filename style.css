@@ -1,0 +1,335 @@
+/* ── Reset & base ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:      #1a73e8;
+  --primary-dark: #1558b0;
+  --secondary:    #5f6368;
+  --danger:       #d93025;
+  --success:      #1e8e3e;
+  --bg:           #f1f3f4;
+  --surface:      #ffffff;
+  --border:       #dadce0;
+  --text:         #202124;
+  --text-muted:   #5f6368;
+  --radius:       8px;
+  --shadow:       0 2px 8px rgba(0,0,0,.12);
+  --transition:   .2s ease;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+/* ── Layout ───────────────────────────────────────── */
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* ── Header ───────────────────────────────────────── */
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.header-icon {
+  font-size: 2.5rem;
+  margin-bottom: .5rem;
+}
+
+.header h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: -.5px;
+}
+
+.header p {
+  margin-top: .4rem;
+  color: var(--text-muted);
+  font-size: .95rem;
+}
+
+/* ── Form card ────────────────────────────────────── */
+#inventoryForm {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ── Form rows & groups ───────────────────────────── */
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+/* ── Labels ───────────────────────────────────────── */
+label {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+.required {
+  color: var(--danger);
+}
+
+/* ── Inputs & textareas ───────────────────────────── */
+input, textarea {
+  width: 100%;
+  padding: .55rem .75rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  font-size: .95rem;
+  color: var(--text);
+  background: #fff;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+  resize: vertical;
+  font-family: inherit;
+}
+
+input:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(26,115,232,.15);
+}
+
+input[readonly] {
+  background: #f8f9fa;
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+
+input[type="date"] {
+  color: var(--text);
+}
+
+/* ── Validation states ────────────────────────────── */
+.form-group.invalid input,
+.form-group.invalid textarea {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(217,48,37,.12);
+}
+
+.error-msg {
+  font-size: .78rem;
+  color: var(--danger);
+  display: none;
+}
+
+.form-group.invalid .error-msg {
+  display: block;
+}
+
+/* ── Divider ──────────────────────────────────────── */
+.form-row + .form-row {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+}
+
+/* ── Actions ──────────────────────────────────────── */
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .75rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--border);
+  margin-top: .5rem;
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem 1.5rem;
+  font-size: .95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+  letter-spacing: .2px;
+}
+
+.btn:active { transform: scale(.97); }
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover  { background: var(--primary-dark); }
+.btn-primary:disabled {
+  background: #a8c7fa;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--secondary);
+  border: 1.5px solid var(--border);
+}
+
+.btn-secondary:hover { background: var(--bg); }
+
+/* ── Spinner inside button ────────────────────────── */
+.btn-loader {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+.btn-primary.loading .btn-loader { display: inline-block; }
+.btn-primary.loading .btn-text   { opacity: .7; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  padding: .75rem 1.25rem;
+  border-radius: var(--radius);
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity .3s ease, transform .3s ease;
+  pointer-events: none;
+  max-width: 340px;
+  z-index: 9999;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast.success { background: var(--success); }
+.toast.error   { background: var(--danger); }
+
+/* ── Responsive ───────────────────────────────────── */
+@media (max-width: 600px) {
+  #inventoryForm { padding: 1.25rem; }
+  .form-row { grid-template-columns: 1fr; }
+  .form-actions { flex-direction: column-reverse; }
+  .btn { width: 100%; justify-content: center; }
+}
+
+/* ── Photo upload ─────────────────────────────────── */
+
+/* Two-button row */
+.photo-btn-row {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+.photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .65rem 1.25rem;
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--primary);
+  font-size: .92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+  font-family: inherit;
+}
+
+.photo-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.photo-btn-icon { font-size: 1.1rem; }
+
+/* Preview (shown after a photo is chosen) */
+.photo-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .75rem;
+  margin-top: .75rem;
+  padding: 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: #fafafa;
+}
+
+#photoPreview {
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: var(--radius);
+  object-fit: contain;
+  box-shadow: var(--shadow);
+}
+
+.photo-remove {
+  background: transparent;
+  border: 1.5px solid var(--danger);
+  color: var(--danger);
+  padding: .35rem .9rem;
+  border-radius: var(--radius);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+  font-family: inherit;
+}
+
+.photo-remove:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* Status text below the upload area */
+.photo-status {
+  font-size: .82rem;
+  margin-top: .35rem;
+  min-height: 1.2em;
+}
+
+.photo-status.uploading { color: var(--primary); }
+.photo-status.done      { color: var(--success); }
+.photo-status.fail      { color: var(--danger);  }
+
+@media (max-width: 600px) {
+  .photo-btn-row { flex-direction: column; }
+  .photo-btn     { width: 100%; justify-content: center; }
+}

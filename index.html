@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Property Inventory Form</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-icon">📋</div>
+      <h1>Property Inventory Form</h1>
+      <p>Fill in all required fields and submit to log the item in the inventory sheet.</p>
+    </div>
+
+    <form id="inventoryForm" novalidate>
+
+      <!-- Row 1 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="article">Article / Item</label>
+          <input type="text" id="article" name="article" placeholder="e.g. Laptop, Printer" />
+        </div>
+
+        <div class="form-group full-width">
+          <label for="description">Complete Description and Brand</label>
+          <textarea id="description" name="description" rows="2"
+            placeholder="e.g. Dell Latitude 5420, Intel Core i5, 8GB RAM"></textarea>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="serialNo">Serial No.</label>
+          <input type="text" id="serialNo" name="serialNo" placeholder="e.g. SN-0012345" />
+        </div>
+
+        <div class="form-group">
+          <label for="propertyNo">Property Number</label>
+          <input type="text" id="propertyNo" name="propertyNo" placeholder="e.g. PROP-2024-001" />
+        </div>
+
+        <div class="form-group">
+          <label for="refParIcs">Ref. PAR / ICS No.</label>
+          <input type="text" id="refParIcs" name="refParIcs" placeholder="e.g. PAR-2024-010" />
+        </div>
+      </div>
+
+      <!-- Row 3 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="poNo">PO No.</label>
+          <input type="text" id="poNo" name="poNo" placeholder="e.g. PO-2024-005" />
+        </div>
+
+        <div class="form-group">
+          <label for="iarNo">IAR No.</label>
+          <input type="text" id="iarNo" name="iarNo" placeholder="e.g. IAR-2024-003" />
+        </div>
+
+        <div class="form-group">
+          <label for="dateAcquired">Date Acquired</label>
+          <input type="date" id="dateAcquired" name="dateAcquired" />
+        </div>
+      </div>
+
+      <!-- Row 4 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="quantity">Quantity</label>
+          <input type="number" id="quantity" name="quantity" min="1" placeholder="e.g. 1" />
+        </div>
+
+        <div class="form-group">
+          <label for="unitCost">Unit Cost (₱)</label>
+          <input type="number" id="unitCost" name="unitCost" min="0" step="0.01"
+            placeholder="e.g. 45000.00" />
+        </div>
+
+        <div class="form-group">
+          <label for="totalAmount">Total Amount (₱)</label>
+          <input type="number" id="totalAmount" name="totalAmount" min="0" step="0.01"
+            placeholder="Auto-calculated" readonly />
+        </div>
+      </div>
+
+      <!-- Row 5 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="location">Location</label>
+          <input type="text" id="location" name="location" placeholder="e.g. Office 201, Building A" />
+        </div>
+
+        <div class="form-group full-width">
+          <label for="remarks">Remarks</label>
+          <textarea id="remarks" name="remarks" rows="2"
+            placeholder="Additional notes or conditions of the item…"></textarea>
+        </div>
+      </div>
+
+      <!-- Row 6 — Photo -->
+      <div class="form-row">
+        <div class="form-group full-width">
+          <label>Item Photo</label>
+
+          <!-- Two hidden inputs: one for camera, one for gallery -->
+          <input type="file" id="photoCameraInput" accept="image/*" capture="environment"
+            aria-label="Take a photo with camera" style="display:none" />
+          <input type="file" id="photoGalleryInput" accept="image/*"
+            aria-label="Choose photo from gallery" style="display:none" />
+
+          <!-- Button row -->
+          <div class="photo-btn-row">
+            <button type="button" class="photo-btn" id="btnCamera">
+              <span class="photo-btn-icon">📷</span>
+              <span>Take Photo</span>
+            </button>
+            <button type="button" class="photo-btn" id="btnGallery">
+              <span class="photo-btn-icon">🖼️</span>
+              <span>Upload from Gallery</span>
+            </button>
+          </div>
+
+          <!-- Preview (hidden until a file is chosen) -->
+          <div class="photo-preview-wrap" id="photoPreviewWrap" hidden>
+            <img id="photoPreview" src="" alt="Item photo preview" />
+            <button type="button" class="photo-remove" id="photoRemove" aria-label="Remove photo">✕ Remove</button>
+          </div>
+
+          <div class="photo-status" id="photoStatus" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="reset" class="btn btn-secondary" id="resetBtn">Reset</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+          <span class="btn-text">Submit to Sheet</span>
+          <span class="btn-loader" aria-hidden="true"></span>
+        </button>
+      </div>
+
+    </form>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
