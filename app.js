@@ -22,7 +22,7 @@
  * optimistic success message after sending.
  */
 
-const SHEET_ENDPOINT = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+const SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzzNwY5Z53NJ_KvA9d4m-caQReoWYn0_CK6TZTyb6SfqtySL4jXlPMVHuZ4fsN02IlGuA/exec';
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const form             = document.getElementById('inventoryForm');
