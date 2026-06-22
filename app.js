@@ -5,17 +5,21 @@
  * ----------------------------------------
  * 1. Open your Google Sheet → Extensions → Apps Script.
  * 2. Paste the contents of Code.gs into the editor.
- * 3. Click Deploy → New deployment → Web App.
+ * 3. Fill in SPREADSHEET_ID and DRIVE_FOLDER_ID in Code.gs.
+ * 4. Click Deploy → New deployment → Web App.
  *    - Execute as: Me
  *    - Who has access: Anyone
- * 4. Copy the Web App URL and paste it below as SHEET_ENDPOINT.
+ * 5. Authorize when prompted (Sheets + Drive permissions).
+ * 6. Copy the Web App URL and paste it below as SHEET_ENDPOINT.
  *
- * PHOTO UPLOAD FLOW
+ * GITHUB PAGES NOTE
  * -----------------
- * Step 1 — The photo is uploaded as base64 to the Apps Script endpoint.
- *           The script saves it to Google Drive and returns a shareable link.
- * Step 2 — The form data (including the Drive link) is posted to the same
- *           endpoint, which appends a new row to the Sheet.
+ * GitHub Pages is a plain static host — it cannot proxy requests.
+ * All data (including the photo as base64) is sent in ONE no-cors POST
+ * directly to the Apps Script endpoint, which handles both the Drive
+ * upload and the Sheet row write server-side.
+ * Because no-cors blocks reading the response, the form shows an
+ * optimistic success message after sending.
  */
 
 const SHEET_ENDPOINT = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
@@ -50,20 +54,13 @@ function calcTotal() {
 qtyInput.addEventListener('input', calcTotal);
 unitInput.addEventListener('input', calcTotal);
 
-// ── All fields are optional — no validation required ──────────────────────────
-function validateForm() {
-  return true;
-}
-
 // ── Toast helper ──────────────────────────────────────────────────────────────
 let toastTimer;
 function showToast(message, type = 'success') {
   clearTimeout(toastTimer);
   toast.textContent = message;
   toast.className = `toast ${type} show`;
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-  }, 4000);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
 }
 
 // ── Photo preview ─────────────────────────────────────────────────────────────
@@ -86,79 +83,36 @@ function handleFileChosen(file) {
   reader.readAsDataURL(file);
 }
 
-// Camera button → trigger camera input
-btnCamera.addEventListener('click', () => photoCameraInput.click());
-photoCameraInput.addEventListener('change', () => handleFileChosen(photoCameraInput.files[0]));
-
-// Gallery button → trigger gallery input
+btnCamera.addEventListener('click',  () => photoCameraInput.click());
 btnGallery.addEventListener('click', () => photoGalleryInput.click());
+photoCameraInput.addEventListener('change',  () => handleFileChosen(photoCameraInput.files[0]));
 photoGalleryInput.addEventListener('change', () => handleFileChosen(photoGalleryInput.files[0]));
 
-// Remove photo
-photoRemove.addEventListener('click', () => {
+photoRemove.addEventListener('click', resetPhoto);
+
+function resetPhoto() {
   selectedPhotoFile = null;
-  photoCameraInput.value = '';
+  photoCameraInput.value  = '';
   photoGalleryInput.value = '';
   photoPreview.src = '';
   photoPreviewWrap.hidden = true;
   photoStatus.textContent = '';
   photoStatus.className = 'photo-status';
-});
+}
 
-// ── Upload photo to Google Drive via Apps Script ──────────────────────────────
-async function uploadPhoto(file) {
-  photoStatus.textContent = '⏳ Uploading photo…';
-  photoStatus.className = 'photo-status uploading';
-
+// ── Read file as base64 ───────────────────────────────────────────────────────
+function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = async (ev) => {
-      // ev.target.result is "data:image/jpeg;base64,/9j/..."
-      const dataUrl   = ev.target.result;
-      const base64    = dataUrl.split(',')[1];
-      const mimeType  = file.type || 'image/jpeg';
-      const fileName  = file.name || `photo_${Date.now()}.jpg`;
-
-      try {
-        const resp = await fetch(SHEET_ENDPOINT, {
-          method: 'POST',
-          // cors mode so we can read the JSON response (Drive link)
-          mode: 'cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            action:   'uploadPhoto',
-            fileName,
-            mimeType,
-            base64,
-          }).toString(),
-        });
-
-        const json = await resp.json();
-        if (json.status === 'success') {
-          photoStatus.textContent = '✅ Photo uploaded!';
-          photoStatus.className = 'photo-status done';
-          resolve(json.fileUrl);
-        } else {
-          throw new Error(json.message || 'Upload failed');
-        }
-      } catch (err) {
-        photoStatus.textContent = '⚠️ Photo upload failed — form will submit without it.';
-        photoStatus.className = 'photo-status fail';
-        resolve(''); // non-blocking: submit form anyway
-      }
-    };
-    reader.onerror = () => {
-      photoStatus.textContent = '⚠️ Could not read photo file.';
-      photoStatus.className = 'photo-status fail';
-      resolve('');
-    };
+    reader.onload  = (ev) => resolve(ev.target.result.split(',')[1]); // strip data: prefix
+    reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
 
 // ── Build payload ─────────────────────────────────────────────────────────────
-function buildPayload(photoUrl = '') {
-  return {
+async function buildPayload() {
+  const payload = {
     action:       'submitForm',
     article:      document.getElementById('article').value.trim(),
     description:  document.getElementById('description').value.trim(),
@@ -173,9 +127,17 @@ function buildPayload(photoUrl = '') {
     totalAmount:  totalInput.value,
     location:     document.getElementById('location').value.trim(),
     remarks:      document.getElementById('remarks').value.trim(),
-    photoUrl,
     timestamp:    new Date().toLocaleString(),
   };
+
+  // Attach photo as base64 if one was chosen
+  if (selectedPhotoFile) {
+    payload.photoBase64 = await fileToBase64(selectedPhotoFile);
+    payload.photoName   = selectedPhotoFile.name || `photo_${Date.now()}.jpg`;
+    payload.photoMime   = selectedPhotoFile.type || 'image/jpeg';
+  }
+
+  return payload;
 }
 
 // ── Submit handler ────────────────────────────────────────────────────────────
@@ -183,63 +145,56 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
 
   if (SHEET_ENDPOINT === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE') {
-    showToast('⚠️ Set your Google Apps Script URL in app.js first.', 'error');
+    showToast('⚠️ Paste your Apps Script Web App URL into app.js first.', 'error');
     return;
   }
 
-  // Loading state
   submitBtn.disabled = true;
   submitBtn.classList.add('loading');
+  if (selectedPhotoFile) {
+    photoStatus.textContent = '⏳ Sending…';
+    photoStatus.className = 'photo-status uploading';
+  }
 
   try {
-    // Step 1 — upload photo if one was chosen
-    let photoUrl = '';
-    if (selectedPhotoFile) {
-      photoUrl = await uploadPhoto(selectedPhotoFile);
-    }
-
-    // Step 2 — submit form data (no-cors for the sheet row write)
-    const payload = buildPayload(photoUrl);
+    const payload = await buildPayload();
     const body    = new URLSearchParams(payload);
 
+    // Single no-cors POST — Apps Script handles Drive upload + Sheet write
     await fetch(SHEET_ENDPOINT, {
-      method: 'POST',
-      mode: 'no-cors',
+      method:  'POST',
+      mode:    'no-cors',   // required for cross-origin calls from GitHub Pages
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
+      body:    body.toString(),
     });
 
-    showToast('✅ Record saved to Google Sheets!', 'success');
+    // no-cors means the response is opaque — we can't inspect it.
+    // Show optimistic success; failures surface only in the Apps Script logs.
+    showToast('✅ Record submitted to Google Sheets!', 'success');
+    if (selectedPhotoFile) {
+      photoStatus.textContent = '✅ Photo sent!';
+      photoStatus.className = 'photo-status done';
+    }
+
     form.reset();
     totalInput.value = '';
-    // Reset photo UI
-    selectedPhotoFile = null;
-    photoCameraInput.value = '';
-    photoGalleryInput.value = '';
-    photoPreview.src = '';
-    photoPreviewWrap.hidden = true;
-    photoStatus.textContent = '';
-    photoStatus.className = 'photo-status';
+    resetPhoto();
 
   } catch (err) {
     console.error('Submission error:', err);
     showToast('❌ Submission failed. Check your connection.', 'error');
+    photoStatus.textContent = '';
+    photoStatus.className = 'photo-status';
   } finally {
     submitBtn.disabled = false;
     submitBtn.classList.remove('loading');
   }
 });
 
-// ── Reset clears the total amount and photo ───────────────────────────────────
+// ── Reset button ──────────────────────────────────────────────────────────────
 resetBtn.addEventListener('click', () => {
   setTimeout(() => {
     totalInput.value = '';
-    selectedPhotoFile = null;
-    photoCameraInput.value = '';
-    photoGalleryInput.value = '';
-    photoPreview.src = '';
-    photoPreviewWrap.hidden = true;
-    photoStatus.textContent = '';
-    photoStatus.className = 'photo-status';
+    resetPhoto();
   }, 0);
 });
